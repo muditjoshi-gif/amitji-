@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurant Admin Panel</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3b82f6',
+                        secondary: '#64748b',
+                        darkbg: '#0f172a',
+                        darkcard: '#1e293b'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+
+        /* Smooth Transitions */
+        body, div, nav, aside, table, tr, td, button {
+            transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+
+        /* Toggle Switch */
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #3b82f6;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #3b82f6;
+        }
+        
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 dark:bg-darkbg dark:text-gray-200 font-sans h-screen flex overflow-hidden">
+
+    <aside id="sidebar" class="w-64 bg-white dark:bg-darkcard border-r border-gray-200 dark:border-gray-700 flex flex-col hidden md:flex shadow-lg z-20 absolute md:relative h-full">
+        <div class="p-6 flex items-center justify-center border-b border-gray-200 dark:border-gray-700">
+            <i class="fa-solid fa-utensils text-2xl text-blue-500 mr-3"></i>
+            <h1 class="text-xl font-bold tracking-wider" id="sidebar-app-name">ADMIN PANEL</h1>
+        </div>
+        
+        <nav class="flex-1 overflow-y-auto py-4">
+            <ul class="space-y-1 px-3">
+                <li>
+                    <button onclick="router('dashboard')" class="nav-btn w-full text-left px-4 py-3 rounded-lg flex items-center hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-gray-800">
+                        <i class="fa-solid fa-chart-line w-6"></i> Dashboard
+                    </button>
+                </li>
+                <li>
+                    <button onclick="router('orders')" class="nav-btn w-full text-left px-4 py-3 rounded-lg flex items-center hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                        <i class="fa-solid fa-list-check w-6"></i> Orders
+                    </button>
+                </li>
+                <li>
+                    <button onclick="router('menu')" class="nav-btn w-full text-left px-4 py-3 rounded-lg flex items-center hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                        <i class="fa-solid fa-burger w-6"></i> Menu Management
+                    </button>
+                </li>
+                <li>
+                    <button onclick="router('qr')" class="nav-btn w-full text-left px-4 py-3 rounded-lg flex items-center hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                        <i class="fa-solid fa-qrcode w-6"></i> QR Generator
+                    </button>
+                </li>
+                <li>
+                    <button onclick="router('customers')" class="nav-btn w-full text-left px-4 py-3 rounded-lg flex items-center hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                        <i class="fa-solid fa-users w-6"></i> Customers
+                    </button>
+                </li>
+                <li>
+                    <button onclick="router('settings')" class="nav-btn w-full text-left px-4 py-3 rounded-lg flex items-center hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                        <i class="fa-solid fa-gear w-6"></i> Settings
+                    </button>
+                </li>
+            </ul>
+        </nav>
+
+        <div class="p-4 border-t border-gray-200 dark:border-gray-700">
+            <div class="flex items-center justify-between">
+                <span class="text-sm font-medium">Dark Mode</span>
+                <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                    <input type="checkbox" name="toggle" id="dark-toggle" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer border-gray-300 transition-all duration-300"/>
+                    <label for="dark-toggle" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col h-screen overflow-hidden relative">
+        <header class="bg-white dark:bg-darkcard h-16 shadow-sm flex items-center justify-between px-6 z-10">
+            <div class="flex items-center">
+                <button class="md:hidden mr-4 text-gray-600 dark:text-gray-300" onclick="toggleMobileSidebar()">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+                <h2 id="page-title" class="text-xl font-bold text-gray-800 dark:text-white">Dashboard</h2>
+            </div>
+            <div class="flex items-center gap-4">
+                <button onclick="simulateNewOrder()" class="bg-green-500 hover:bg-green-600 text-white text-xs px-3 py-1 rounded shadow animate-pulse">
+                    Simulate Live Order
+                </button>
+                <div class="relative group cursor-pointer">
+                    <img src="https://ui-avatars.com/api/?name=Admin&background=random" class="w-10 h-10 rounded-full border-2 border-gray-200 dark:border-gray-600">
+                </div>
+            </div>
+        </header>
+
+        <div id="content-area" class="flex-1 overflow-auto p-6 relative">
+            
+            <div id="view-dashboard" class="fade-in space-y-6">
+                <div class="bg-gradient-to-r from-blue-500 to-indigo-600 rounded-xl p-6 text-white shadow-lg flex flex-col md:flex-row justify-between items-start md:items-center">
+                    <div>
+                        <h2 class="text-2xl font-bold mb-2" id="dash-welcome">Welcome back, Admin!</h2>
+                        <p class="opacity-90">Here's what's happening at your restaurant.</p>
+                    </div>
+                    <div class="mt-4 md:mt-0 bg-white/20 rounded-lg p-1 flex">
+                        <select onchange="changeStatsPeriod(this.value)" class="bg-transparent text-white text-sm font-bold border-none outline-none cursor-pointer focus:ring-0">
+                            <option value="daily" class="text-gray-800">Daily</option>
+                            <option value="weekly" class="text-gray-800" selected>Weekly</option>
+                            <option value="monthly" class="text-gray-800">Monthly</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white dark:bg-darkcard p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm text-gray-500 dark:text-gray-400">Total Revenue</p>
+                                <h3 class="text-2xl font-bold mt-1 text-gray-800 dark:text-white" id="stat-revenue">₹0.00</h3>
+                            </div>
+                            <div class="p-2 bg-green-100 dark:bg-green-900 rounded-lg text-green-600 dark:text-green-300">
+                                <i class="fa-solid fa-indian-rupee-sign"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white dark:bg-darkcard p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm text-gray-500 dark:text-gray-400">Total Orders</p>
+                                <h3 class="text-2xl font-bold mt-1 text-gray-800 dark:text-white" id="stat-orders">0</h3>
+                            </div>
+                            <div class="p-2 bg-blue-100 dark:bg-blue-900 rounded-lg text-blue-600 dark:text-blue-300">
+                                <i class="fa-solid fa-basket-shopping"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white dark:bg-darkcard p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm text-gray-500 dark:text-gray-400">Active Customers</p>
+                                <h3 class="text-2xl font-bold mt-1 text-gray-800 dark:text-white" id="stat-customers">0</h3>
+                            </div>
+                            <div class="p-2 bg-purple-100 dark:bg-purple-900 rounded-lg text-purple-600 dark:text-purple-300">
+                                <i class="fa-solid fa-user-group"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 bg-white dark:bg-darkcard p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="font-bold text-gray-800 dark:text-white">Revenue Analytics</h3>
+                            <span class="text-xs text-gray-500" id="chart-label">Weekly View</span>
+                        </div>
+                        <canvas id="revenueChart" height="150"></canvas>
+                    </div>
+                    <div class="bg-white dark:bg-darkcard p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
+                        <h3 class="font-bold text-gray-800 dark:text-white mb-4 flex items-center">
+                            <span class="relative flex h-3 w-3 mr-2">
+                              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                              <span class="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+                            </span>
+                            Live Feed
+                        </h3>
+                        <div class="space-y-4 overflow-y-auto max-h-64" id="live-feed-container">
+                            </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-menu" class="hidden fade-in">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-lg font-semibold text-gray-700 dark:text-gray-300">Menu Items</h3>
+                    <button onclick="openMenuModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow transition-colors">
+                        <i class="fa-solid fa-plus mr-2"></i> Add Item
+                    </button>
+                </div>
+                <div class="bg-white dark:bg-darkcard rounded-xl shadow overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-400 uppercase text-xs">
+                            <tr>
+                                <th class="p-4">Name</th>
+                                <th class="p-4">Category</th>
+                                <th class="p-4">Price</th>
+                                <th class="p-4">Status</th>
+                                <th class="p-4 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="menu-table-body" class="divide-y divide-gray-100 dark:divide-gray-700 text-sm">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="view-orders" class="hidden fade-in">
+                <div class="flex flex-col md:flex-row justify-between items-center mb-4 gap-4">
+                    <h3 class="text-lg font-semibold text-gray-700 dark:text-gray-300">Active Orders</h3>
+                    <div class="flex flex-wrap gap-2 overflow-x-auto pb-2 md:pb-0" id="order-filters">
+                        <button onclick="filterOrders('All')" id="filter-All" class="filter-btn px-4 py-1.5 rounded-full text-sm font-medium bg-blue-600 text-white shadow transition-all">All</button>
+                        <button onclick="filterOrders('Zomato')" id="filter-Zomato" class="filter-btn px-4 py-1.5 rounded-full text-sm font-medium bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-600 hover:border-red-500 hover:text-red-500 transition-all">Zomato</button>
+                        <button onclick="filterOrders('Swiggy')" id="filter-Swiggy" class="filter-btn px-4 py-1.5 rounded-full text-sm font-medium bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-600 hover:border-orange-500 hover:text-orange-500 transition-all">Swiggy</button>
+                        <button onclick="filterOrders('Dine-in')" id="filter-Dine-in" class="filter-btn px-4 py-1.5 rounded-full text-sm font-medium bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-600 hover:border-blue-500 hover:text-blue-500 transition-all">Dine-in</button>
+                        <button onclick="filterOrders('Takeaway')" id="filter-Takeaway" class="filter-btn px-4 py-1.5 rounded-full text-sm font-medium bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-600 hover:border-gray-500 hover:text-gray-500 transition-all">Takeaway</button>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-darkcard rounded-xl shadow overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-400 uppercase text-xs">
+                            <tr>
+                                <th class="p-4">Order ID</th>
+                                <th class="p-4">Source</th>
+                                <th class="p-4">Table/Info</th>
+                                <th class="p-4">Total</th>
+                                <th class="p-4">Status</th>
+                                <th class="p-4">Time</th>
+                                <th class="p-4 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="orders-table-body" class="divide-y divide-gray-100 dark:divide-gray-700 text-sm">
+                        </tbody>
+                    </table>
+                    <div id="no-orders-msg" class="hidden p-8 text-center text-gray-500 dark:text-gray-400">
+                        No orders found for this category.
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-qr" class="hidden fade-in max-w-2xl mx-auto">
+                <div class="bg-white dark:bg-darkcard rounded-xl shadow-lg p-8 text-center">
+                    <i class="fa-solid fa-qrcode text-5xl text-blue-500 mb-4"></i>
+                    <h3 class="text-2xl font-bold text-gray-800 dark:text-white mb-2">QR Code Generator</h3>
+                    <p class="text-gray-500 dark:text-gray-400 mb-6">Create unique QR codes for your tables.</p>
+                    
+                    <div class="flex justify-center gap-4 mb-8">
+                        <input type="number" id="qr-table-input" placeholder="Enter Table Number" class="border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-white rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <button onclick="generateQR()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium transition-colors">Generate</button>
+                    </div>
+
+                    <div id="qrcode-container" class="flex justify-center mb-6 p-4 bg-white rounded-lg w-fit mx-auto border-2 border-dashed border-gray-300"></div>
+                    
+                    <button onclick="printQR()" id="print-btn" class="hidden bg-gray-800 hover:bg-gray-900 dark:bg-gray-600 dark:hover:bg-gray-500 text-white px-6 py-2 rounded-lg font-medium transition-colors">
+                        <i class="fa-solid fa-print mr-2"></i> Print QR
+                    </button>
+                </div>
+            </div>
+
+            <div id="view-customers" class="hidden fade-in">
+                <div class="bg-white dark:bg-darkcard rounded-xl shadow overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-400 uppercase text-xs">
+                            <tr>
+                                <th class="p-4">Customer Name</th>
+                                <th class="p-4">Phone Number</th>
+                                <th class="p-4">Total Orders</th>
+                                <th class="p-4">Join Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="customers-table-body" class="divide-y divide-gray-100 dark:divide-gray-700 text-sm">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="view-settings" class="hidden fade-in max-w-xl mx-auto">
+                <div class="bg-white dark:bg-darkcard rounded-xl shadow-lg p-8">
+                    <h3 class="text-xl font-bold text-gray-800 dark:text-white mb-6 border-b dark:border-gray-700 pb-4">General Settings</h3>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Restaurant Name</label>
+                            <input type="text" id="setting-name" class="w-full border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-white rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Welcome Message</label>
+                            <input type="text" id="setting-msg" class="w-full border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-white rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <div class="pt-4">
+                            <button onclick="saveSettings()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition-colors">
+                                Save Changes
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <div id="new-order-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-white dark:bg-darkcard rounded-xl shadow-2xl p-6 w-96 transform scale-100 transition-transform text-center border-t-4 border-green-500">
+            <div class="mb-4 text-green-500 bg-green-100 dark:bg-green-900 w-16 h-16 rounded-full flex items-center justify-center mx-auto">
+                <i class="fa-solid fa-bell text-2xl"></i>
+            </div>
+            <h3 class="text-xl font-bold text-gray-800 dark:text-white mb-2">New Order Received!</h3>
+            <p class="text-gray-600 dark:text-gray-300 mb-6">Source: <span id="popup-source" class="font-bold"></span></p>
+            <button onclick="closeNewOrderModal()" class="bg-gray-800 text-white px-6 py-2 rounded-lg hover:bg-gray-700 w-full">Dismiss</button>
+        </div>
+    </div>
+
+    <div id="order-details-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-white dark:bg-darkcard rounded-xl shadow-2xl p-6 w-full max-w-md">
+            <div class="flex justify-between items-center mb-4 border-b dark:border-gray-700 pb-2">
+                <h3 class="text-lg font-bold text-gray-800 dark:text-white">Order Details <span id="details-id" class="text-blue-500"></span></h3>
+                <button onclick="document.getElementById('order-details-modal').classList.add('hidden')" class="text-gray-500 hover:text-red-500"><i class="fa-solid fa-times text-xl"></i></button>
+            </div>
+            <div id="order-items-list" class="space-y-3 mb-4 max-h-60 overflow-y-auto">
+                </div>
+            <div class="flex justify-between items-center pt-4 border-t dark:border-gray-700">
+                <span class="font-bold text-gray-800 dark:text-white">Total</span>
+                <span class="font-bold text-xl text-blue-600" id="details-total">₹0.00</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="menu-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-white dark:bg-darkcard rounded-xl shadow-2xl p-6 w-full max-w-md">
+            <h3 class="text-lg font-bold text-gray-800 dark:text-white mb-4" id="menu-modal-title">Add Menu Item</h3>
+            <form id="menu-form" onsubmit="handleMenuSubmit(event)">
+                <input type="hidden" id="menu-id">
+                <div class="space-y-3">
+                    <input type="text" id="menu-name" placeholder="Item Name" required class="w-full border dark:border-gray-600 bg-gray-50 dark:bg-gray-700 dark:text-white rounded p-2">
+                    <select id="menu-category" class="w-full border dark:border-gray-600 bg-gray-50 dark:bg-gray-700 dark:text-white rounded p-2">
+                        <option value="Main Course">Main Course</option>
+                        <option value="Appetizer">Appetizer</option>
+                        <option value="Dessert">Dessert</option>
+                        <option value="Beverage">Beverage</option>
+                    </select>
+                    <input type="number" step="0.01" id="menu-price" placeholder="Price" required class="w-full border dark:border-gray-600 bg-gray-50 dark:bg-gray-700 dark:text-white rounded p-2">
+                </div>
+                <div class="mt-6 flex justify-end gap-3">
+                    <button type="button" onclick="closeMenuModal()" class="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">Cancel</button>
+                    <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Save Item</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. DATA & STATE ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playAlertSound() {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(880, audioCtx.currentTime); 
+            oscillator.frequency.exponentialRampToValueAtTime(440, audioCtx.currentTime + 0.5);
+            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            oscillator.start();
+            oscillator.stop(audioCtx.currentTime + 0.5);
+        }
+
+        const state = {
+            appName: "Restaurant Admin",
+            welcomeMsg: "Welcome back, Manager!",
+            currentStatsPeriod: 'weekly',
+            activeOrderFilter: 'All', // New State for Filters
+            menuItems: [
+                { id: 1, name: "Classic Burger", category: "Main Course", price: 120.00, inStock: true },
+                { id: 2, name: "Margherita Pizza", category: "Main Course", price: 350.00, inStock: true },
+                { id: 3, name: "Caesar Salad", category: "Appetizer", price: 180.00, inStock: true },
+                { id: 4, name: "Choco Lava Cake", category: "Dessert", price: 150.00, inStock: false },
+                { id: 5, name: "Iced Tea", category: "Beverage", price: 80.00, inStock: true },
+            ],
+            orders: [
+                { id: 1001, source: "Dine-in", table: "5", total: 420.00, status: "Delivered", time: "12:30 PM", items: [{name: "Classic Burger", qty: 2}, {name: "Iced Tea", qty: 2}] },
+                { id: 1002, source: "Zomato", table: "N/A", total: 350.00, status: "Preparing", time: "12:45 PM", items: [{name: "Margherita Pizza", qty: 1}] },
+                { id: 1003, source: "Swiggy", table: "N/A", total: 540.00, status: "Received", time: "01:05 PM", items: [{name: "Caesar Salad", qty: 2}, {name: "Iced Tea", qty: 2}] },
+                { id: 1004, source: "Takeaway", table: "Counter", total: 160.00, status: "Delivered", time: "01:15 PM", items: [{name: "Iced Tea", qty: 2}] },
+            ],
+            customers: [
+                { id: 1, name: "John Doe", phone: "+91 98765 43210", orders: 12, joined: "Jan 2023" },
+                { id: 2, name: "Jane Smith", phone: "+91 87654 32109", orders: 5, joined: "Mar 2023" },
+                { id: 3, name: "Bob Johnson", phone: "+91 76543 21098", orders: 20, joined: "Dec 2022" },
+            ]
+        };
+
+        let chartInstance = null;
+
+        // --- 2. INIT ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSettings();
+            updateStats();
+            renderMenu();
+            renderOrders();
+            renderCustomers();
+            initChart();
+            renderLiveFeed();
+            
+            document.getElementById('dark-toggle').addEventListener('change', function() {
+                if(this.checked) {
+                    document.documentElement.classList.add('dark');
+                    localStorage.setItem('theme', 'dark');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                    localStorage.setItem('theme', 'light');
+                }
+                updateChartTheme();
+            });
+
+            if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.getElementById('dark-toggle').checked = true;
+                document.documentElement.classList.add('dark');
+            }
+        });
+
+        // --- 3. NAVIGATION (MOBILE FIX) ---
+        function router(viewId) {
+            document.querySelectorAll('[id^="view-"]').forEach(el => el.classList.add('hidden'));
+            
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-50', 'dark:bg-gray-800', 'text-blue-600', 'dark:text-blue-400');
+                btn.querySelector('i').classList.remove('text-blue-600', 'dark:text-blue-400');
+            });
+            
+            document.getElementById(`view-${viewId}`).classList.remove('hidden');
+            
+            const activeBtn = document.querySelector(`button[onclick="router('${viewId}')"]`);
+            if(activeBtn) {
+                activeBtn.classList.add('bg-blue-50', 'dark:bg-gray-800', 'text-blue-600', 'dark:text-blue-400');
+            }
+
+            const titles = { 'dashboard': 'Dashboard', 'orders': 'Order Management', 'menu': 'Menu Management', 'qr': 'QR Code Generator', 'customers': 'Customer Database', 'settings': 'System Settings' };
+            document.getElementById('page-title').textContent = titles[viewId];
+
+            const sidebar = document.getElementById('sidebar');
+            if (window.innerWidth < 768 && !sidebar.classList.contains('hidden')) {
+                toggleMobileSidebar();
+            }
+        }
+
+        // --- 4. DASHBOARD & STATS ---
+        function changeStatsPeriod(period) {
+            state.currentStatsPeriod = period;
+            const labelMap = { 'daily': 'Today\'s View', 'weekly': 'Weekly View', 'monthly': 'Monthly View' };
+            document.getElementById('chart-label').innerText = labelMap[period];
+            updateStats();
+            updateChartData(period);
+        }
+
+        function updateStats() {
+            let revenue = state.orders.reduce((acc, order) => acc + order.total, 0);
+            let orderCount = state.orders.length;
+            let activeCust = state.customers.length;
+
+            if(state.currentStatsPeriod === 'daily') {
+                revenue = revenue / 7;
+                orderCount = Math.floor(orderCount / 5);
+                activeCust = 4;
+            } else if (state.currentStatsPeriod === 'monthly') {
+                revenue = revenue * 4.2;
+                orderCount = orderCount * 4;
+                activeCust = activeCust * 3;
+            }
+
+            document.getElementById('stat-revenue').innerText = `₹${revenue.toFixed(2)}`;
+            document.getElementById('stat-orders').innerText = orderCount;
+            document.getElementById('stat-customers').innerText = activeCust;
+        }
+
+        function initChart() {
+            const ctx = document.getElementById('revenueChart').getContext('2d');
+            const isDark = document.documentElement.classList.contains('dark');
+            
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'Revenue (₹)',
+                        data: [1200, 1900, 3000, 2500, 2000, 4500, 3800],
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { labels: { color: isDark ? '#cbd5e1' : '#4b5563' } } },
+                    scales: {
+                        y: { ticks: { color: isDark ? '#94a3b8' : '#64748b' }, grid: { color: isDark ? '#334155' : '#e2e8f0' } },
+                        x: { ticks: { color: isDark ? '#94a3b8' : '#64748b' }, grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function updateChartData(period) {
+            if(!chartInstance) return;
+            let newData = [];
+            let newLabels = [];
+            
+            if(period === 'daily') {
+                newLabels = ['10am', '12pm', '2pm', '4pm', '6pm', '8pm', '10pm'];
+                newData = [500, 1200, 1500, 800, 2000, 2500, 1800];
+            } else if (period === 'weekly') {
+                newLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+                newData = [1200, 1900, 3000, 2500, 2000, 4500, 3800];
+            } else { 
+                newLabels = ['Week 1', 'Week 2', 'Week 3', 'Week 4'];
+                newData = [15000, 21000, 18000, 24000];
+            }
+
+            chartInstance.data.labels = newLabels;
+            chartInstance.data.datasets[0].data = newData;
+            chartInstance.update();
+        }
+
+        function updateChartTheme() {
+            if(chartInstance) {
+                const isDark = document.documentElement.classList.contains('dark');
+                const textColor = isDark ? '#cbd5e1' : '#4b5563';
+                const gridColor = isDark ? '#334155' : '#e2e8f0';
+                
+                chartInstance.options.plugins.legend.labels.color = textColor;
+                chartInstance.options.scales.y.ticks.color = textColor;
+                chartInstance.options.scales.x.ticks.color = textColor;
+                chartInstance.options.scales.y.grid.color = gridColor;
+                chartInstance.update();
+            }
+        }
+
+        function renderLiveFeed() {
+            const container = document.getElementById('live-feed-container');
+            container.innerHTML = '';
+            const recent = [...state.orders].reverse().slice(0, 5);
+            
+            recent.forEach(order => {
+                const div = document.createElement('div');
+                div.className = "flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg border-l-4 border-blue-500 animate-pulse-once";
+                div.innerHTML = `
+                    <div>
+                        <p class="font-bold text-gray-800 dark:text-white">Order #${order.id} <span class="text-xs font-normal text-gray-500">(${order.source})</span></p>
+                        <p class="text-xs text-gray-500">${order.items.length} Items</p>
+                    </div>
+                    <span class="text-sm font-semibold text-blue-600">₹${order.total.toFixed(2)}</span>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // --- 5. ORDER SIMULATION ---
+        function simulateNewOrder() {
+            const sources = ["Dine-in", "Zomato", "Swiggy", "Takeaway"];
+            const randSource = sources[Math.floor(Math.random() * sources.length)];
+            const randomTotal = (Math.random() * 500 + 100).toFixed(2);
+            const newId = 1000 + state.orders.length + 1;
+            
+            const newOrder = {
+                id: newId,
+                source: randSource,
+                table: randSource === "Dine-in" ? Math.floor(Math.random() * 10) + 1 : "N/A",
+                total: parseFloat(randomTotal),
+                status: "Received",
+                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                items: [{name: "Simulated Item", qty: 1}, {name: "Another Item", qty: 2}]
+            };
+
+            state.orders.push(newOrder);
+            playAlertSound();
+            
+            document.getElementById('popup-source').innerText = randSource + (randSource === "Dine-in" ? ` (Table ${newOrder.table})` : "");
+            document.getElementById('new-order-modal').classList.remove('hidden');
+            
+            updateStats();
+            renderLiveFeed();
+            renderOrders();
+        }
+
+        function closeNewOrderModal() {
+            document.getElementById('new-order-modal').classList.add('hidden');
+        }
+
+        // --- 6. MENU MANAGEMENT ---
+        function renderMenu() {
+            const tbody = document.getElementById('menu-table-body');
+            tbody.innerHTML = '';
+            
+            state.menuItems.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors";
+                tr.innerHTML = `
+                    <td class="p-4 font-medium text-gray-800 dark:text-gray-200">${item.name}</td>
+                    <td class="p-4"><span class="bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-2 py-1 rounded text-xs">${item.category}</span></td>
+                    <td class="p-4 text-gray-600 dark:text-gray-300">₹${item.price.toFixed(2)}</td>
+                    <td class="p-4">
+                        <button onclick="toggleStock(${item.id})" class="text-xs px-2 py-1 rounded-full ${item.inStock ? 'bg-green-100 text-green-700 border border-green-200' : 'bg-red-100 text-red-700 border border-red-200'}">
+                            ${item.inStock ? 'In Stock' : 'Sold Out'}
+                        </button>
+                    </td>
+                    <td class="p-4 text-right space-x-2">
+                        <button onclick="editMenu(${item.id})" class="text-blue-500 hover:text-blue-700"><i class="fa-solid fa-pen-to-square"></i></button>
+                        <button onclick="deleteMenu(${item.id})" class="text-red-500 hover:text-red-700"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function toggleStock(id) {
+            const item = state.menuItems.find(i => i.id === id);
+            if(item) {
+                item.inStock = !item.inStock;
+                renderMenu();
+            }
+        }
+
+        function deleteMenu(id) {
+            if(confirm("Are you sure you want to delete this item?")) {
+                state.menuItems = state.menuItems.filter(i => i.id !== id);
+                renderMenu();
+            }
+        }
+
+        function openMenuModal(id = null) {
+            const modal = document.getElementById('menu-modal');
+            const title = document.getElementById('menu-modal-title');
+            const form = document.getElementById('menu-form');
+            
+            modal.classList.remove('hidden');
+            
+            if(id) {
+                const item = state.menuItems.find(i => i.id === id);
+                document.getElementById('menu-id').value = item.id;
+                document.getElementById('menu-name').value = item.name;
+                document.getElementById('menu-category').value = item.category;
+                document.getElementById('menu-price').value = item.price;
+                title.innerText = "Edit Menu Item";
+            } else {
+                form.reset();
+                document.getElementById('menu-id').value = "";
+                title.innerText = "Add Menu Item";
+            }
+        }
+
+        function closeMenuModal() {
+            document.getElementById('menu-modal').classList.add('hidden');
+        }
+
+        function handleMenuSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('menu-id').value;
+            const name = document.getElementById('menu-name').value;
+            const category = document.getElementById('menu-category').value;
+            const price = parseFloat(document.getElementById('menu-price').value);
+            
+            if(id) {
+                const item = state.menuItems.find(i => i.id == id);
+                item.name = name;
+                item.category = category;
+                item.price = price;
+            } else {
+                const newItem = { id: Date.now(), name: name, category: category, price: price, inStock: true };
+                state.menuItems.push(newItem);
+            }
+            closeMenuModal();
+            renderMenu();
+        }
+
+        function editMenu(id) { openMenuModal(id); }
+
+        // --- 7. ORDER MANAGEMENT & FILTERS ---
+        function filterOrders(source) {
+            state.activeOrderFilter = source;
+            renderOrders();
+            
+            // Update button styles
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-600', 'text-white');
+                btn.classList.add('bg-white', 'dark:bg-gray-700', 'text-gray-600', 'dark:text-gray-300', 'border');
+            });
+            const activeBtn = document.getElementById(`filter-${source}`);
+            if(activeBtn) {
+                activeBtn.classList.remove('bg-white', 'dark:bg-gray-700', 'text-gray-600', 'dark:text-gray-300', 'border');
+                activeBtn.classList.add('bg-blue-600', 'text-white');
+            }
+        }
+
+        function renderOrders() {
+            const tbody = document.getElementById('orders-table-body');
+            const noOrdersMsg = document.getElementById('no-orders-msg');
+            tbody.innerHTML = '';
+            
+            // Filter logic
+            let displayOrders = [...state.orders].sort((a,b) => b.id - a.id);
+            if(state.activeOrderFilter !== 'All') {
+                displayOrders = displayOrders.filter(o => o.source === state.activeOrderFilter);
+            }
+
+            if(displayOrders.length === 0) {
+                noOrdersMsg.classList.remove('hidden');
+            } else {
+                noOrdersMsg.classList.add('hidden');
+            }
+
+            displayOrders.forEach(order => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors";
+                
+                let statusColor = "";
+                if(order.status === "Received") statusColor = "text-purple-600 bg-purple-100 dark:bg-purple-900 dark:text-purple-300";
+                else if(order.status === "Preparing") statusColor = "text-yellow-600 bg-yellow-100 dark:bg-yellow-900 dark:text-yellow-300";
+                else if(order.status === "Delivered") statusColor = "text-green-600 bg-green-100 dark:bg-green-900 dark:text-green-300";
+                else statusColor = "text-red-600 bg-red-100 dark:bg-red-900 dark:text-red-300";
+
+                let sourceBadge = "bg-gray-200 text-gray-700";
+                if(order.source === "Zomato") sourceBadge = "bg-red-100 text-red-600";
+                if(order.source === "Swiggy") sourceBadge = "bg-orange-100 text-orange-600";
+                if(order.source === "Dine-in") sourceBadge = "bg-blue-100 text-blue-600";
+
+                tr.innerHTML = `
+                    <td class="p-4 font-mono text-xs">#${order.id}</td>
+                    <td class="p-4"><span class="px-2 py-1 rounded text-xs font-bold ${sourceBadge}">${order.source}</span></td>
+                    <td class="p-4 text-gray-800 dark:text-gray-200">${order.table}</td>
+                    <td class="p-4 font-bold text-gray-800 dark:text-gray-200">₹${order.total.toFixed(2)}</td>
+                    <td class="p-4">
+                        <select onchange="updateOrderStatus(${order.id}, this.value)" class="cursor-pointer text-xs px-2 py-1 rounded border-none outline-none font-bold ${statusColor}">
+                            <option value="Received" ${order.status === 'Received' ? 'selected' : ''}>Received</option>
+                            <option value="Preparing" ${order.status === 'Preparing' ? 'selected' : ''}>Preparing</option>
+                            <option value="Delivered" ${order.status === 'Delivered' ? 'selected' : ''}>Delivered</option>
+                            <option value="Cancelled" ${order.status === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
+                        </select>
+                    </td>
+                    <td class="p-4 text-gray-500 text-xs">${order.time}</td>
+                    <td class="p-4 text-right">
+                        <button onclick="viewOrderDetails(${order.id})" class="bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300 px-3 py-1 rounded hover:bg-blue-200 transition text-xs">View</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function updateOrderStatus(id, newStatus) {
+            const order = state.orders.find(o => o.id === id);
+            if(order) {
+                order.status = newStatus;
+                renderOrders(); 
+            }
+        }
+
+        function viewOrderDetails(id) {
+            const order = state.orders.find(o => o.id === id);
+            if(!order) return;
+            
+            document.getElementById('details-id').innerText = `#${order.id}`;
+            document.getElementById('details-total').innerText = `₹${order.total.toFixed(2)}`;
+            
+            const list = document.getElementById('order-items-list');
+            list.innerHTML = '';
+            
+            order.items.forEach(item => {
+                const div = document.createElement('div');
+                div.className = "flex justify-between items-center text-sm text-gray-700 dark:text-gray-300 border-b dark:border-gray-700 pb-2";
+                div.innerHTML = `
+                    <span>${item.name}</span>
+                    <span class="font-bold">x${item.qty}</span>
+                `;
+                list.appendChild(div);
+            });
+            
+            document.getElementById('order-details-modal').classList.remove('hidden');
+        }
+
+        // --- 8. CUSTOMERS ---
+        function renderCustomers() {
+            const tbody = document.getElementById('customers-table-body');
+            tbody.innerHTML = '';
+            
+            state.customers.forEach(customer => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-gray-50 dark:hover:bg-gray-800/50";
+                tr.innerHTML = `
+                    <td class="p-4 flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs font-bold">
+                            ${customer.name.charAt(0)}
+                        </div>
+                        <span class="text-gray-800 dark:text-gray-200">${customer.name}</span>
+                    </td>
+                    <td class="p-4 text-gray-600 dark:text-gray-400 text-sm">${customer.phone}</td>
+                    <td class="p-4 text-gray-800 dark:text-gray-200">${customer.orders}</td>
+                    <td class="p-4 text-gray-500 text-sm">${customer.joined}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // --- 9. QR CODE ---
+        function generateQR() {
+            const tableNum = document.getElementById('qr-table-input').value;
+            const container = document.getElementById('qrcode-container');
+            const printBtn = document.getElementById('print-btn');
+            
+            if(!tableNum) {
+                alert("Please enter a table number");
+                return;
+            }
+            
+            container.innerHTML = ""; 
+            
+            new QRCode(container, {
+                text: `https://restaurant-app.com/?table=${tableNum}`,
+                width: 150,
+                height: 150,
+                colorDark : "#000000",
+                colorLight : "#ffffff",
+                correctLevel : QRCode.CorrectLevel.H
+            });
+            
+            printBtn.classList.remove('hidden');
+        }
+
+        function printQR() {
+            const content = document.getElementById('qrcode-container').innerHTML;
+            const win = window.open('', '', 'height=500, width=500');
+            win.document.write('<html><head><title>Print QR</title></head><body style="display:flex; justify-content:center; align-items:center; height:100vh;">');
+            win.document.write(content);
+            win.document.write('</body></html>');
+            win.document.close();
+            win.print();
+        }
+
+        // --- 10. SETTINGS ---
+        function loadSettings() {
+            document.getElementById('setting-name').value = state.appName;
+            document.getElementById('setting-msg').value = state.welcomeMsg;
+            updateSettingsUI();
+        }
+
+        function saveSettings() {
+            state.appName = document.getElementById('setting-name').value;
+            state.welcomeMsg = document.getElementById('setting-msg').value;
+            updateSettingsUI();
+            alert("Settings Saved!");
+        }
+
+        function updateSettingsUI() {
+            document.getElementById('sidebar-app-name').innerText = state.appName.toUpperCase();
+            document.getElementById('dash-welcome').innerText = state.welcomeMsg;
+        }
+
+        // --- 11. UTILS ---
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('hidden');
+            sidebar.classList.toggle('absolute');
+            sidebar.classList.toggle('h-full');
+        }
+
+    </script>
+</body>
+</html>
